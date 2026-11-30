@@ -1,3 +1,9 @@
+# saola/admin v0.1.0-alpha.18
+
+- A failed mail test is now reported to the application log with the mail server's reply; a message cancelled before sending logs a warning. The browser still receives only the generic notice.
+
+Validation: 115 tests, 1186 assertions.
+
 # saola/admin v0.1.0-alpha.17
 
 - Enable `saola-admin.settings.mail_enabled` to expose Email configuration under System settings. Pick the Laravel environment configuration, SMTP over TLS or STARTTLS, or logging. SMTP passwords are encrypted at rest and masked in the settings editor. Administrators with system settings write access can send a test email using the saved configuration.

@@ -4,10 +4,14 @@ namespace Saola\Admin\Tests\Feature;
 
 use Illuminate\Auth\GenericUser;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Gate;
 use Orchestra\Testbench\TestCase;
 use Saola\Admin\AdminServiceProvider;
 use Saola\Core\Support\SPA;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
 
 class MailSettingsTest extends TestCase
 {
@@ -80,6 +84,23 @@ class MailSettingsTest extends TestCase
         $this->assertSame('smtp://env.example.org:587', config('mail.mailers.smtp.url'));
         $this->postJson('/control/settings/mail/test', ['recipient' => 'receiver@example.org'])
             ->assertUnprocessable()->assertJsonPath('notice', 'admin.mail.test_unavailable');
+    }
+
+    public function test_a_failed_delivery_is_reported_but_not_shown_to_the_browser(): void
+    {
+        Exceptions::fake();
+        $manager = app('mail.manager');
+        $manager->extend('smtp', fn () => new class extends AbstractTransport {
+            protected function doSend(SentMessage $message): void { throw new TransportException('535 bad credentials'); }
+            public function __toString(): string { return 'failing'; }
+        });
+        $this->putJson('/control/settings/mail', ['revision' => 0, 'patch' => ['values' => [
+            'driver' => 'smtp', 'host' => 'mail.example.org', 'from_address' => 'sender@example.org',
+        ]]])->assertOk();
+
+        $this->postJson('/control/settings/mail/test', ['recipient' => 'receiver@example.org'])
+            ->assertStatus(502)->assertJsonPath('notice', 'admin.mail.test_failed')->assertDontSee('535');
+        Exceptions::assertReported(fn (TransportException $e) => $e->getMessage() === '535 bad credentials');
     }
 
     public function test_read_only_users_cannot_change_settings_or_send_a_test(): void

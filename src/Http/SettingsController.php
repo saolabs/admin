@@ -6,7 +6,7 @@ namespace Saola\Admin\Http;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Saola\Admin\Settings\{SettingsRegistry, SettingsStore};
+use Saola\Admin\Settings\{MailSettings, SettingsRegistry, SettingsStore};
 
 final class SettingsController
 {
@@ -26,6 +26,9 @@ final class SettingsController
             abort_unless(is_array($body) && !array_diff(array_keys($body), ['revision', 'patch']), 422);
             $data = app('validator')->make($body, ['revision' => ['required', 'integer', 'min:0'], 'patch' => ['required', 'array']])->validate();
             abort_unless(is_int($data['revision']), 422);
+            if ($group === 'mail' && config('saola-admin.settings.mail_enabled', false) && is_array($data['patch']['values'] ?? null)) {
+                MailSettings::validate(array_replace($store->read($schema)['values'], $data['patch']['values']));
+            }
             $document = $store->update($schema, $data['revision'], $data['patch']);
         } else $document = $store->read($schema);
         return response()->json(['data' => $document, 'schema' => ['titleKey' => $schema->titleKey, 'fields' => $schema->fields],

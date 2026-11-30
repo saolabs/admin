@@ -1,6 +1,6 @@
 <script setup lang="ts">
     @vars(editor: any = {})
-    @state(fields: any[] = editor['fields'], busy: boolean = false, dirty: boolean = false, canSave: boolean = false, canUpdate: boolean = editor['canUpdate'], errors: any = {}, mediaOpen: boolean = false, fieldEpoch: number = 0)
+    @state(fields: any[] = editor['fields'], busy: boolean = false, dirty: boolean = false, canSave: boolean = false, canUpdate: boolean = editor['canUpdate'], errors: any = {}, mediaOpen: boolean = false, fieldEpoch: number = 0, mailTestBusy: boolean = false)
 
     const {selectMedia, closeMedia} = App.Admin.controllers.settings($view, () => ({editor}));
 </script>
@@ -49,13 +49,19 @@
                         </label>
                         @if(field['media'] && editor['mediaEditor'])
                             <div class="sa-admin-media-field">
-                                @if(field['value'] !== '')
-                                    <img class="sa-admin-media-field-preview" src="{{ field['value'] }}" alt="{{ text(field['labelKey']) }}">
-                                @endif
-                                <input id="setting-{{ field['key'] }}" type="text" readonly value="{{ field['value'] }}" aria-label="{{ text(field['labelKey']) }}">
-                                <div class="sa-admin-media-field-actions">
-                                    <button type="button" @click(openMedia(field['key']))>{{ __('admin.media.choose') }}</button>
-                                    <button type="button" @disabled(field['value'] === '') @click(clearMedia(field['key']))>{{ __('admin.media.remove') }}</button>
+                                <button type="button" class="sa-admin-media-thumb" aria-label="{{ text(field['labelKey']) }}" @click(openMedia(field['key']))>
+                                    @if(field['value'] !== '')
+                                        <img src="{{ field['value'] }}" alt="">
+                                    @else
+                                        <i class="ri-image-add-line" aria-hidden="true"></i>
+                                    @endif
+                                </button>
+                                <div class="sa-admin-media-field-body">
+                                    <input id="setting-{{ field['key'] }}" type="text" readonly value="{{ field['value'] }}" placeholder="{{ field['placeholderKey'] ? text(field['placeholderKey']) : '' }}">
+                                    <div class="sa-admin-media-field-actions">
+                                        <button type="button" @click(openMedia(field['key']))>{{ __('admin.media.choose') }}</button>
+                                        <button type="button" @disabled(field['value'] === '') @click(clearMedia(field['key']))>{{ __('admin.media.remove') }}</button>
+                                    </div>
                                 </div>
                             </div>
                         @elseif(field['type'] === 'boolean')
@@ -92,6 +98,17 @@
                 <button id="settings-reload" type="button" @disabled(busy || dirty) @click(reload())>{{ __('admin.settings.reload') }}</button>
             </div>
         </form>
+        @if(editor['mailTestEndpoint'] && canUpdate)
+            <form action="{{ editor['mailTestEndpoint'] }}" method="post" class="sa-admin-mail-test" @submit.prevent(sendMailTest($event))>
+                <input type="hidden" name="_token" value="{{ editor['csrfToken'] }}">
+                <label for="mail-test-recipient">{{ __('admin.mail.recipient') }}</label>
+                <input id="mail-test-recipient" name="recipient" type="email" autocomplete="email" maxlength="254" required>
+                <button type="submit" @disabled(dirty || busy || mailTestBusy)>{{ mailTestBusy ? text('admin.mail.test_sending') : text('admin.mail.test_send') }}</button>
+                @if(dirty)
+                    <small>{{ __('admin.mail.test_save_first') }}</small>
+                @endif
+            </form>
+        @endif
     </section>
     </div>
     @if(mediaOpen)

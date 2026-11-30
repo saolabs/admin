@@ -293,6 +293,8 @@
 .sa-admin-media-field-body { flex: 1 1 auto; min-width: 0; display: grid; gap: 8px; }
 .sa-admin-media-field-body .form-control { width: 100%; min-width: 0; font-size: 12px; }
 .sa-admin-media-field-actions { margin-top: 0; }
+.sa-admin-mail-test { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 1rem; border-top: 1px solid var(--vz-border-color); }
+.sa-admin-mail-test input[type="email"] { flex: 1 1 200px; min-width: 0; width: auto; }
 
 /* Dropzone (template .dropzone look, compact) */
 .sa-admin-dropzone.dropzone { display: flex; align-items: center; justify-content: center; min-height: 132px; margin: 0 0 16px; padding: 16px; cursor: pointer; text-align: center; transition: border-color .15s, background-color .15s; }

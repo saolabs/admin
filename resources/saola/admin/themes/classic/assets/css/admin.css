@@ -272,8 +272,14 @@ body:has(.saola-admin) { margin: 0; }
 .sa-admin-media-overlay .sa-admin-media-body { min-height: 0; overflow-y: auto; flex: 1 1 auto; }
 .sa-admin-media-overlay .sa-admin-media-heading, .sa-admin-media-overlay .sa-admin-media-toolbar,
 .sa-admin-media-overlay .sa-admin-media-public-hint, .sa-admin-media-overlay .sa-admin-form-actions { flex-shrink: 0; }
-.sa-admin-media-field-preview { width: 100%; height: 100px; object-fit: contain; border: 1px solid var(--sa-admin-border); border-radius: 5px; margin-bottom: 8px; background: #f8fafc; }
+.sa-admin-media-field { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sa-admin-media-thumb { flex: 0 0 76px; width: 76px; height: 76px; display: grid; place-items: center; overflow: hidden; padding: 0; border: 1px dashed var(--sa-admin-border); border-radius: 5px; background: #f8fafc; font-size: 24px; }
+.sa-admin-media-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.sa-admin-media-field-body { flex: 1 1 auto; min-width: 0; }
+.sa-admin-media-field-actions { margin-top: 6px; }
 .sa-admin-media-field input { width: 100%; min-width: 0; font-size: 11px; }
+.sa-admin-mail-test { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--sa-admin-border); }
+.sa-admin-mail-test input[type="email"] { flex: 1 1 200px; min-width: 0; }
 @media (max-width: 800px) {
     .sa-admin-media-details { flex-basis: 240px; width: 240px; }
     .sa-admin-media-overlay { padding: 12px; }

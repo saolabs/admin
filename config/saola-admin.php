@@ -42,6 +42,7 @@ return [
     ],
     'settings' => [
         'register_defaults' => true,
+        'mail_enabled' => false,
         // Nhóm thiết lập có field `public` thành biến hệ thống `__site` ở mọi view
         // (PublicSettings, cache theo phiên bản). Tắt khi dự án tự cung cấp SiteProvider.
         'site_provider' => true,

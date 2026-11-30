@@ -56,6 +56,8 @@ final class SettingsEditorController extends BaseWebController
             'document' => $document, 'fields' => $fields, 'contentLocale' => $locale,
             'canUpdate' => $gate->allows($schema->writeAbility), 'csrfToken' => csrf_token(),
             'endpoint' => route('saola.admin.settings', ['group' => $key]),
+            'mailTestEndpoint' => $key === 'mail' && $gate->allows($schema->writeAbility) && \Illuminate\Support\Facades\Route::has('saola.admin.settings.mail.test')
+                ? route('saola.admin.settings.mail.test') : null,
             'mediaEditor' => config('saola-admin.media.enabled', true) && $gate->allows(config('saola-admin.media.abilities.view')) ? app(MediaController::class)->editor($request) : null,
         ]]), '@RAW:pages.settings');
     }

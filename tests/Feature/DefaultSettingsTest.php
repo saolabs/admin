@@ -69,6 +69,7 @@ class DefaultSettingsTest extends TestCase
         $this->getJson('/control/settings?group=system')->assertOk()->assertJsonPath('data.currentPage', 'settings.system')
             ->assertJsonCount(3, 'data.editor.tabs')->assertJsonPath('data.navigation.1.children.1.active', true)
             ->assertJsonPath('data.navigation.1.open', true)->assertJsonPath('data.navigation.1.active', true);
+        $this->getJson('/control/settings/mail')->assertNotFound();
         $navigation = $this->getJson('/control/settings?group=seo')->assertOk()->json('data.navigation');
         $this->assertTrue($navigation[1]['active']); $this->assertTrue($navigation[1]['children'][0]['active']);
         $this->assertNotEmpty($navigation[1]['iconPath']);

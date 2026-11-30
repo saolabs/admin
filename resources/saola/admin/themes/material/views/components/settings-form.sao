@@ -1,6 +1,6 @@
 <script setup lang="ts">
     @vars(editor: any = {})
-    @state(fields: any[] = editor['fields'], busy: boolean = false, dirty: boolean = false, canSave: boolean = false, canUpdate: boolean = editor['canUpdate'], errors: any = {}, mediaOpen: boolean = false, fieldEpoch: number = 0)
+    @state(fields: any[] = editor['fields'], busy: boolean = false, dirty: boolean = false, canSave: boolean = false, canUpdate: boolean = editor['canUpdate'], errors: any = {}, mediaOpen: boolean = false, fieldEpoch: number = 0, mailTestBusy: boolean = false)
 
     const {selectMedia, closeMedia} = App.Admin.controllers.settings($view, () => ({editor}));
 </script>
@@ -118,6 +118,17 @@
                 <button class="btn btn-light" id="settings-reload" type="button" @disabled(busy || dirty) @click(reload())><i class="ri-refresh-line align-bottom me-1" aria-hidden="true"></i>{{ __('admin.settings.reload') }}</button>
             </div>
         </form>
+        @if(editor['mailTestEndpoint'] && canUpdate)
+            <form action="{{ editor['mailTestEndpoint'] }}" method="post" class="sa-admin-mail-test" @submit.prevent(sendMailTest($event))>
+                <input type="hidden" name="_token" value="{{ editor['csrfToken'] }}">
+                <label for="mail-test-recipient">{{ __('admin.mail.recipient') }}</label>
+                <input class="form-control" id="mail-test-recipient" name="recipient" type="email" autocomplete="email" maxlength="254" required>
+                <button class="btn btn-light" type="submit" @disabled(dirty || busy || mailTestBusy)>{{ mailTestBusy ? text('admin.mail.test_sending') : text('admin.mail.test_send') }}</button>
+                @if(dirty)
+                    <small>{{ __('admin.mail.test_save_first') }}</small>
+                @endif
+            </form>
+        @endif
     </section>
     </div>
     @if(mediaOpen)

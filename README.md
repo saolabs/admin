@@ -73,3 +73,5 @@ Header source mới dùng dropdown ngôn ngữ động và avatar/tên tài kho�
 [Bộ UI Material](docs/UI_COMPONENTS.md) có 18 component từ template Velzon, nhận data để chọn biến thể; nguồn tại `themes/material/views/components/ui`. Bật `panel.ui_catalog` để xem mẫu ở `/{prefix}/_ui` dưới quyền admin bình thường.
 
 Thương hiệu trên sidebar lấy `general.website_name` theo locale, `branding.logo_dark_url` (fallback `logo_url`) cho nền tối và `branding.favicon_url` khi thu gọn. Chưa có tên thì dùng `panel.brand`/`app.name`; chưa có ảnh thì dùng chữ cái đầu của tên. Theme không gắn logo Saola cố định. Thiết lập được đọc lại ở mỗi request; tải lại trang sau khi lưu để cập nhật cả shell đang cache.
+
+Đặt `saola-admin.settings.mail_enabled = true` để bật **Thiết lập → Hệ thống → Cấu hình email**. Nhóm dùng quyền đọc và ghi thiết lập hệ thống, mật khẩu được mã hóa trong kho thiết lập và form gửi thử dùng cấu hình đã lưu. Chế độ `.env` giữ cấu hình Laravel hiện có. Nếu ứng dụng đã tự đăng ký nhóm `mail`, gỡ phần đăng ký và phần áp dụng cấu hình mail riêng của ứng dụng trước khi bật nhóm của gói.

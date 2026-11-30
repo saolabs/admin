@@ -20,6 +20,22 @@ return ['admin' => [
         'title' => 'Overview', 'description' => 'Website information and published interface languages.',
         'website' => 'Website', 'locale' => 'Language', 'revision' => 'Published revision',
     ],
+    'mail' => [
+        'title' => 'Email configuration',
+        'fields' => [
+            'driver' => 'Delivery mode', 'host' => 'SMTP host', 'port' => 'SMTP port',
+            'encryption' => 'Connection encryption', 'username' => 'SMTP username', 'password' => 'SMTP password',
+            'from_address' => 'Sender email address', 'from_name' => 'Sender name',
+        ],
+        'recipient' => 'Test recipient email',
+        'test_send' => 'Send test email', 'test_sending' => 'Sending…',
+        'test_save_first' => 'Save changes to test the new configuration.',
+        'test_sent' => 'The outgoing server accepted the test email.',
+        'test_failed' => 'Delivery could not be confirmed. Check the SMTP configuration and connection.',
+        'test_unavailable' => 'The active delivery mode writes to a log or keeps messages in memory.',
+        'test_invalid' => 'Check the test recipient email address.',
+        'test_rate_limited' => 'Too many requests. Try again in one minute.',
+    ],
     'settings' => [
         'title' => 'Settings',
         'description_hint' => 'Edit registered website settings. Interface language and content language are independent.',

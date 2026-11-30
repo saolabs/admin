@@ -1,3 +1,9 @@
+# saola/admin v0.1.0-alpha.17
+
+- Enable `saola-admin.settings.mail_enabled` to expose Email configuration under System settings. Pick the Laravel environment configuration, SMTP over TLS or STARTTLS, or logging. SMTP passwords are encrypted at rest and masked in the settings editor. Administrators with system settings write access can send a test email using the saved configuration.
+- Classic now uses the same media library picker with a clickable thumbnail and image preview for website and admin branding.
+- Existing hosts with their own `mail` group can keep it by leaving the package setting disabled. Hosts using published Admin assets should republish the frontend sources, sync Admin language keys, and rebuild the Admin bundle.
+
 # saola/admin v0.1.0-alpha.16
 
 - Settings form: a localized text, textarea or URL field with no value of its own in the selected content language is left empty and shows the borrowed text as a greyed placeholder, with a hint that it is not set for this language. Before, the borrowed text was prefilled as the value and looked saved. Editor fields gain `inherited`.

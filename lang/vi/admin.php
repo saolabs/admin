@@ -20,6 +20,22 @@ return ['admin' => [
         'title' => 'Tổng quan', 'description' => 'Thông tin website và các ngôn ngữ giao diện đã công bố.',
         'website' => 'Website', 'locale' => 'Ngôn ngữ', 'revision' => 'Phiên bản đã công bố',
     ],
+    'mail' => [
+        'title' => 'Cấu hình email',
+        'fields' => [
+            'driver' => 'Chế độ gửi', 'host' => 'Máy chủ SMTP', 'port' => 'Cổng SMTP',
+            'encryption' => 'Mã hóa kết nối', 'username' => 'Tên đăng nhập SMTP', 'password' => 'Mật khẩu SMTP',
+            'from_address' => 'Địa chỉ gửi', 'from_name' => 'Tên người gửi',
+        ],
+        'recipient' => 'Địa chỉ nhận thư thử',
+        'test_send' => 'Gửi thư thử', 'test_sending' => 'Đang gửi…',
+        'test_save_first' => 'Lưu thay đổi để thử cấu hình mới.',
+        'test_sent' => 'Máy chủ gửi đã chấp nhận thư thử.',
+        'test_failed' => 'Chưa xác nhận gửi được thư. Kiểm tra cấu hình và kết nối SMTP.',
+        'test_unavailable' => 'Chế độ gửi hiện tại chỉ ghi log hoặc giữ thư trong bộ nhớ.',
+        'test_invalid' => 'Hãy kiểm tra địa chỉ nhận thư thử.',
+        'test_rate_limited' => 'Đã gửi quá nhiều yêu cầu. Thử lại sau một phút.',
+    ],
     'settings' => [
         'title' => 'Thiết lập',
         'description_hint' => 'Chỉnh sửa thiết lập đã đăng ký. Ngôn ngữ giao diện và ngôn ngữ nội dung độc lập.',

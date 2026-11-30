@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Saola\Admin;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Mail\MailManager;
 use Saola\Admin\Console\ExportLanguageCommand;
 use Saola\Admin\Console\SyncLanguageCommand;
 use Saola\Admin\Language\DatabaseLanguageStore;
@@ -25,6 +26,8 @@ use Saola\Core\Engines\ViewContextManager;
 use Saola\Admin\Console\PublishAdminCommand;
 use Saola\Admin\Console\InstallAdminCommand;
 use Saola\Admin\Console\DoctorAdminCommand;
+use Saola\Admin\Settings\MailSettings;
+use Saola\Admin\Settings\SettingsUpdated;
 
 final class AdminServiceProvider extends ServiceProvider
 {
@@ -103,9 +106,12 @@ final class AdminServiceProvider extends ServiceProvider
             config(['sao.i18n.client_scopes.'.$scope => ['keys' => ['admin'], 'ability' => config('saola-admin.panel.ability'), 'guard' => config('saola-admin.panel.guard')]]);
         }
         $this->app->afterResolving(\Saola\Admin\Settings\SettingsRegistry::class, function ($registry) {
-            if (!config('saola-admin.settings.register_defaults', true)) return;
-            \Saola\Admin\Settings\DefaultSettings::register($registry);
+            if (config('saola-admin.settings.register_defaults', true)) \Saola\Admin\Settings\DefaultSettings::register($registry);
+            if (config('saola-admin.settings.mail_enabled', false)) $registry->register(MailSettings::group());
         });
+        if (config('saola-admin.settings.mail_enabled', false)) {
+            $this->bootMailSettings();
+        }
         // Modules register menus/lists/forms while booting; cross-entry checks run once all of them have.
         $this->app->booted(fn () => app(AdminRegistry::class)->verify());
         if (config('saola-admin.panel.enabled', false)) {
@@ -119,6 +125,20 @@ final class AdminServiceProvider extends ServiceProvider
                 ->where(['scope' => '[A-Za-z0-9_-]+', 'locale' => '[A-Za-z]{2,3}(?:[_-][A-Za-z0-9]{2,8})*'])
                 ->name('system.language.dictionary');
         }
+    }
+
+    private function bootMailSettings(): void
+    {
+        $this->app->booted(function () {
+            $settings = new MailSettings((array) config('mail'));
+            $this->app->afterResolving('mail.manager', fn (MailManager $manager, $app) => $settings->apply($app, $manager));
+            \Illuminate\Support\Facades\Queue::before(fn () => $settings->apply(app()));
+            $events = $this->app['events'];
+            $events->listen(SettingsUpdated::class, function (SettingsUpdated $event) use ($settings) {
+                if ($event->group->key === 'mail') $settings->apply(app());
+            });
+            $events->listen(\Laravel\Octane\Events\RequestReceived::class, fn ($event) => $settings->apply($event->sandbox));
+        });
     }
 
     private function registerPwaRoutes(): void
@@ -154,6 +174,7 @@ final class AdminServiceProvider extends ServiceProvider
                 $methods = $route->uri() === $prefix.'/_api/languages/{locale}/{operation}' ? ['POST']
                     : ($route->uri() === $prefix.'/_api/languages/batches/{batch}' ? ['GET', 'POST'] : ['GET', 'PUT']);
                 if (array_intersect($methods, $route->methods()) && in_array($route->uri(), [$prefix, $prefix.'/settings', $prefix.'/settings/{group}', $prefix.'/languages', $prefix.'/_api/languages', $prefix.'/_api/languages/{locale}/{operation}', $prefix.'/_api/languages/batches/{batch}'], true)
+                    || config('saola-admin.settings.mail_enabled', false) && $route->uri() === $prefix.'/settings/mail/test' && in_array('POST', $route->methods(), true)
                     || in_array($route->uri(), [$prefix.'/media', $prefix.'/_api/media', $prefix.'/_api/media/{media}', $prefix.'/_api/media/{media}/{operation}',
                         $prefix.'/_ui'], true)) {
                     throw new \RuntimeException('Admin route collision at '.$route->uri().'; choose another panel prefix before enabling.');
@@ -168,6 +189,10 @@ final class AdminServiceProvider extends ServiceProvider
                 Route::post($prefix.'/_api/media/{media}/{operation}', [\Saola\Admin\Http\MediaController::class, 'state'])->whereUuid('media')->where('operation', 'trash|restore')->name('saola.admin.media.state');
                 Route::match(['GET', 'PUT'], $prefix.'/settings/{group}', \Saola\Admin\Http\SettingsController::class)->where('group', '[a-z][a-z0-9_-]*')->name('saola.admin.settings');
                 Route::get($prefix.'/settings', \Saola\Admin\Http\SettingsEditorController::class)->name('saola.admin.settings.editor');
+                if (config('saola-admin.settings.mail_enabled', false)) {
+                    Route::post($prefix.'/settings/mail/test', \Saola\Admin\Http\MailTestController::class)
+                        ->middleware('throttle:5,1')->name('saola.admin.settings.mail.test');
+                }
                 Route::get($prefix.'/languages', [\Saola\Admin\Http\LanguagesController::class, 'page'])->name('saola.admin.languages.editor');
                 Route::match(['GET', 'PUT'], $prefix.'/_api/languages', [\Saola\Admin\Http\LanguagesController::class, 'index'])->name('saola.admin.languages.api');
                 Route::post($prefix.'/_api/languages/{locale}/{operation}', [\Saola\Admin\Http\LanguagesController::class, 'exchange'])

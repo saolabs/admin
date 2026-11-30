@@ -14,6 +14,7 @@ export interface SettingsState {
     errors: any;
     mediaOpen: boolean;
     fieldEpoch: number;
+    mailTestBusy: boolean;
 }
 /** Shared actions and lifecycle; each binding owns its own draft and subscriptions. */
 export function bindSettings(view: View, App: Application, readProps: () => SettingsProps) {
@@ -189,6 +190,30 @@ export function bindSettings(view: View, App: Application, readProps: () => Sett
         if (active && form.notice === 'admin.settings.reloaded') binding.set('fieldEpoch', binding.get('fieldEpoch') + 1);
         refresh();
     }
+    async function sendMailTest(event: SubmitEvent) {
+        const editor = readProps().editor;
+        if (!editor.mailTestEndpoint || !form.canUpdate || form.dirty || form.busy || binding.get('mailTestBusy')) return;
+        const recipient = new FormData(event.currentTarget as HTMLFormElement).get('recipient');
+        binding.set('mailTestBusy', true);
+        let notice = 'admin.mail.test_failed';
+        try {
+            const response = await fetch(editor.mailTestEndpoint, {
+                method: 'POST',
+                headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': editor.csrfToken},
+                body: JSON.stringify({recipient}),
+            });
+            const result = await response.json();
+            if (response.ok && result.notice === 'admin.mail.test_sent') notice = result.notice;
+            if (response.status === 422) notice = result.notice === 'admin.mail.test_unavailable' ? result.notice : 'admin.mail.test_invalid';
+            if ([401, 403, 419].includes(response.status)) notice = 'admin.settings.forbidden';
+            if (response.status === 429) notice = 'admin.mail.test_rate_limited';
+        } catch {
+            // An interrupted response leaves the outcome unknown.
+        } finally {
+            binding.set('mailTestBusy', false);
+            if (active) feedback(notice, notice === 'admin.mail.test_sent' ? 'success' : 'error');
+        }
+    }
     function changeContentLocale(event: Event) {
         const input = event.target as HTMLSelectElement;
         if (!canLeave()) {
@@ -199,7 +224,7 @@ export function bindSettings(view: View, App: Application, readProps: () => Sett
         target.searchParams.set('content_locale', input.value);
         (App.Router as any).replace(target.pathname + target.search);
     }
-    const actions = { openMedia, closeMedia, selectMedia, clearMedia, started, resumed, paused, stopped, destroyed, changeText, changeNumber, changeRich, richCommand, richLink, pastePlain, changeCheckbox, discard, save, reload, changeContentLocale };
+    const actions = { openMedia, closeMedia, selectMedia, clearMedia, started, resumed, paused, stopped, destroyed, changeText, changeNumber, changeRich, richCommand, richLink, pastePlain, changeCheckbox, discard, save, reload, sendMailTest, changeContentLocale };
     view.__ctrl__.setUserDefinedConfig(actions);
     return actions;
 }

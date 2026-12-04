@@ -146,7 +146,10 @@ class LanguageManagementTest extends TestCase
     {
         $this->addJapanese();
         $export = $this->postJson($this->api.'/ja/export', [])->assertOk()->json('export');
-        foreach (['{"unknown":"value"}', '{"admin":{"users":{"title":"A","title":"B"}}}', '{"admin":{"users":{"title":3}}}'] as $json) {
+        $unknown = $this->postJson($this->api.'/ja/preview', ['json' => '{"unknown":"value"}', 'exportBatch' => $export['batch']])->assertOk();
+        $this->assertSame(['unknown'], $unknown->json('preview.unknown'));
+        $this->assertSame([], $unknown->json('preview.changes'));
+        foreach (['{"admin":{"users":{"title":"A","title":"B"}}}', '{"admin":{"users":{"title":3}}}'] as $json) {
             $this->postJson($this->api.'/ja/preview', ['json' => $json, 'exportBatch' => $export['batch']])->assertUnprocessable();
         }
         $this->postJson($this->api.'/ja/preview', ['json' => '{}', 'exportBatch' => $export['batch'], 'actor' => 'console'])->assertUnprocessable();
@@ -155,7 +158,7 @@ class LanguageManagementTest extends TestCase
         $this->postJson($this->api.'/batches/'.$batch, ['publish' => true])->assertStatus(410);
         $this->assertSame(0, app(DatabaseLanguageStore::class)->snapshot('ja')['revision']);
         app(DatabaseLanguageStore::class)->publish('ja', ['admin' => ['users' => ['title' => 'Manual']]], 0);
-        $this->postJson($this->api.'/ja/preview', ['json' => '{"admin":{"users":{"title":"日本語"}}}', 'exportBatch' => $export['batch']])->assertConflict();
+        $this->postJson($this->api.'/ja/preview', ['json' => '{"admin":{"users":{"title":"日本語"}}}', 'exportBatch' => $export['batch']])->assertOk()->assertJsonPath('preview.conflicts', ['admin.users.title'])->assertJsonPath('preview.changes', []);
         $this->assertSame('Manual', app(DatabaseLanguageStore::class)->snapshot('ja')['messages']['admin']['users']['title']);
     }
 

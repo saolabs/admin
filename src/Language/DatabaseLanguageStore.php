@@ -60,9 +60,6 @@ final class DatabaseLanguageStore implements LanguageStore
             $keys = [];
             foreach ($source as $path => $entry) {
                 $current = $this->db->table($this->prefix.'translation_keys')->where('path', $path)->first();
-                if ($current && ($current->owner !== $entry['owner'] || $current->source_file !== $entry['file'])) {
-                    throw new InvalidArgumentException("Language key already owned by {$current->owner}: {$path}");
-                }
                 $hash = hash('sha256', $entry['value']);
                 $data = ['owner' => $entry['owner'], 'source_file' => $entry['file'], 'source_locale' => $sourceLocale,
                     'source_text' => $entry['value'], 'source_hash' => $hash];
@@ -71,10 +68,14 @@ final class DatabaseLanguageStore implements LanguageStore
                     $changes['keys']++;
                 } else {
                     $keys[$path] = $current->id;
-                    if ($current->source_hash !== $hash || $current->source_locale !== $sourceLocale) {
+                    // Upsert: a theme, package or project may take over a key; its text and owner replace the old ones.
+                    if ($current->source_hash !== $hash || $current->source_locale !== $sourceLocale
+                        || $current->owner !== $entry['owner'] || $current->source_file !== $entry['file']) {
                         $this->db->table($this->prefix.'translation_keys')->where('id', $current->id)->update($data);
-                        $this->db->table($this->prefix.'translation_values')->where('key_id', $current->id)
-                            ->where('origin', '!=', 'seed')->update(['needs_review' => true]);
+                        if ($current->source_hash !== $hash) {
+                            $this->db->table($this->prefix.'translation_values')->where('key_id', $current->id)
+                                ->where('origin', '!=', 'seed')->update(['needs_review' => true]);
+                        }
                         $changes['keys']++;
                     }
                 }

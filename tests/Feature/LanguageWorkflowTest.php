@@ -76,27 +76,49 @@ class LanguageWorkflowTest extends TestCase
         $this->assertSame('Save', $this->store->snapshot('ja')['messages']['save']);
     }
 
-    public function test_source_and_target_changes_conflict_and_keep_existing_translations(): void
+    public function test_conflicts_are_per_key_and_other_keys_still_import(): void
     {
-        $preview = $this->exchange->preview('ja', '{"save":"保存"}', 'user:1');
+        $preview = $this->exchange->preview('ja', '{"save":"保存","welcome":"ようこそ :name"}', 'user:1');
         $this->store->publish('ja', ['save' => 'Hand edited'], 0);
-        try { $this->exchange->apply($preview['batch'], 'user:1', true); $this->fail('Revision conflict expected'); }
-        catch (\RuntimeException $error) { $this->assertStringContainsString('conflict', $error->getMessage()); }
-        $this->assertSame('Hand edited', $this->store->snapshot('ja')['messages']['save']);
-        $new = $this->exchange->preview('ja', '{"save":"新しい"}', 'user:1');
+        $result = $this->exchange->apply($preview['batch'], 'user:1', true);
+        $this->assertSame(['save'], $result['conflicts']);
+        $this->assertSame(['welcome' => 'ようこそ :name'], $result['changes']);
+        $messages = $this->store->snapshot('ja')['messages'];
+        $this->assertSame('Hand edited', $messages['save']);
+        $this->assertSame('ようこそ :name', $messages['welcome']);
+    }
+
+    public function test_changed_source_text_conflicts_only_that_key(): void
+    {
+        $new = $this->exchange->preview('ja', '{"save":"新しい","welcome":"ようこそ :name"}', 'user:1');
         $this->catalog['en']['save']['value'] = 'Save changes';
         $this->store->sync($this->catalog, 'en');
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('conflict');
-        $this->exchange->apply($new['batch'], 'user:1', true);
+        $result = $this->exchange->apply($new['batch'], 'user:1', true);
+        $this->assertSame(['save'], $result['conflicts']);
+        $this->assertArrayNotHasKey('save', $this->store->snapshot('ja')['messages']);
+        $this->assertSame('ようこそ :name', $this->store->snapshot('ja')['messages']['welcome']);
+    }
+
+    public function test_sync_is_an_upsert_new_owner_takes_the_key_and_human_edits_survive(): void
+    {
+        $this->store->publish('ja', ['save' => 'Hand edited'], 0);
+        $this->catalog['en']['save']['owner'] = 'theme/aurora';
+        $this->catalog['en']['save']['file'] = 'theme';
+        $this->catalog['en']['save']['value'] = 'Save now';
+        $this->store->sync($this->catalog, 'en');
+        $state = $this->store->catalogState()['save'];
+        $this->assertSame('theme/aurora', $state['owner']);
+        $this->assertSame('Save now', $state['text']);
+        $this->assertSame('Hand edited', $this->store->snapshot('ja')['messages']['save']);
     }
 
     public function test_foreign_actor_expired_batch_unknown_key_and_placeholder_fail_before_writes(): void
     {
-        foreach (['{"new":"x"}', '{"welcome":"Lost parameter"}', '{"save":"a","save":"b"}'] as $json) {
+        foreach (['{"welcome":"Lost parameter"}', '{"save":"a","save":"b"}'] as $json) {
             try { $this->exchange->preview('ja', $json, 'user:1'); $this->fail('Invalid import must fail'); }
             catch (\InvalidArgumentException) { $this->assertSame([], $this->store->snapshot('ja')['messages']); }
         }
+        $this->assertSame(['new'], $this->exchange->preview('ja', '{"new":"x"}', 'user:1')['unknown']);
         $preview = $this->exchange->preview('ja', '{"save":"保存"}', 'user:1');
         try { $this->exchange->apply($preview['batch'], 'user:2', true); $this->fail('Actor mismatch must fail'); }
         catch (\InvalidArgumentException) { $this->assertSame([], $this->store->snapshot('ja')['messages']); }

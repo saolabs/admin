@@ -6,7 +6,7 @@
         "bladeView": "resources/views",
         "compiled": "resources/js/saola",
         "public": "public/static/saola",
-        "sharedApp": "_app"
+        "sharedApp": "_common"
     },
     "output": {
         "default": "app/js",
